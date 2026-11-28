@@ -163,9 +163,45 @@
     const video = player.querySelector('video');
     const retry = document.getElementById('retry');
     const buttons = [...document.querySelectorAll('[data-clip]')];
+    const names = new Map(buttons.map(button => [button, button.getAttribute('aria-label')]));
     const urls = new Map();
     let selection, controller, generation = 0;
 
+    function labelButton(button, verb) {
+      const name = names.get(button);
+      button.textContent = verb + name.slice(-1);
+      button.setAttribute('aria-label', verb + name);
+    }
+    function renderPlayback() {
+      if (!selection || !video.hasAttribute('src')) return;
+      const name = names.get(selection);
+      if (video.ended) {
+        labelButton(selection, '重播');
+        status.textContent = name+'已播完。';
+      } else if (video.paused) {
+        labelButton(selection, '播放');
+        status.textContent = name+'，点「'+selection.textContent+'」试听。';
+      } else {
+        labelButton(selection, '暂停');
+        status.textContent = '正在播放'+name+'。';
+      }
+    }
+    function togglePlayback() {
+      if (document.hidden) return;
+      if (!video.paused && !video.ended) {
+        video.pause();
+        return;
+      }
+      const ticket = generation;
+      if (video.ended) video.currentTime = 0;
+      // Keep play() in the trusted tap, before any promise or network hop.
+      const started = video.play();
+      if (started) started.catch(() => {
+        if (ticket !== generation || document.hidden || !video.hasAttribute('src')) return;
+        renderPlayback();
+        status.textContent = '未能开始播放，请再点一次，或使用视频上的播放键。';
+      });
+    }
     function stopLoading() {
       generation++;
       controller?.abort();
@@ -181,17 +217,23 @@
     }
     async function choose(button) {
       const clip = button.dataset.clip;
-      if (selection === button && (video.hasAttribute('src') || controller) && retry.hidden) return;
+      if (selection === button && retry.hidden) {
+        if (video.hasAttribute('src')) togglePlayback();
+        return;
+      }
       stopLoading();
       const ticket = generation;
       clearVideo();
       selection = button;
-      for (const one of buttons) one.setAttribute('aria-pressed', String(one === button));
+      for (const one of buttons) {
+        one.setAttribute('aria-pressed', String(one === button));
+        labelButton(one, '听');
+      }
       button.closest('section').appendChild(player);
       player.hidden = false;
       retry.hidden = true;
       status.textContent = '正在载入…';
-      const label = button.getAttribute('aria-label');
+      const label = names.get(button);
       try {
         if (!urls.has(clip)) {
           controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -204,7 +246,7 @@
         video.src = urls.get(clip);
         video.hidden = false;
         video.load();
-        status.textContent = label+'已载入，点视频播放。';
+        renderPlayback();
       } catch {
         if (ticket !== generation) return;
         controller = null;
@@ -216,14 +258,17 @@
     retry.onclick = () => { if (selection) choose(selection); };
     video.addEventListener('play', () => {
       if (document.hidden) video.pause();
-      else status.textContent = selection.getAttribute('aria-label');
+      else renderPlayback();
     });
+    video.addEventListener('pause', renderPlayback);
+    video.addEventListener('ended', renderPlayback);
     video.addEventListener('error', () => {
       if (!video.hasAttribute('src') || !selection) return;
       const clip = selection.dataset.clip;
       clearVideo();
       URL.revokeObjectURL(urls.get(clip));
       urls.delete(clip);
+      labelButton(selection, '听');
       status.textContent = '片段未能播放，请重新载入。';
       retry.hidden = false;
     });
