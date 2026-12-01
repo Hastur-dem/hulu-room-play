@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>呼噜小屋 · 麦穗听证</title>
+  <style>
+    :root { color-scheme:light; --paper:#f7f5ec; --ink:#293a30; --muted:#536350; --line:#d4d8c9;
+      --serif:"Songti SC","Noto Serif CJK SC",SimSun,Georgia,serif; font:16px/1.65 "DM Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+    * { box-sizing:border-box }
+    [hidden] { display:none!important }
+    body { margin:0 auto; max-width:37rem; padding:0 max(1.1rem,env(safe-area-inset-left)) max(2rem,env(safe-area-inset-bottom)); background:var(--paper); color:var(--ink); }
+    header { display:flex; justify-content:space-between; align-items:center; gap:.6rem; min-height:4rem; padding-top:env(safe-area-inset-top); border-bottom:1px solid var(--line) }
+    .brand { display:inline-flex; align-items:center; gap:.6rem; font-weight:650; letter-spacing:.08em }
+    .brand svg { width:29px; height:29px; padding:4px; background:#344d39; color:#f7eed9; border-radius:9px; transform:rotate(-4deg); fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round }
+    #back-to-room { color:#3d5845; min-height:44px; display:inline-flex; align-items:center; text-underline-offset:.23em; }
+    h1,h2 { margin:0; font-family:var(--serif); line-height:1.3 }
+    h1 { font-size:clamp(1.75rem,7vw,2.4rem); padding-top:1.6rem }
+    h2 { font-size:1.3rem }
+    p { margin:.45rem 0 0 }
+    .intro { color:var(--muted); padding-bottom:1.3rem }
+    section { padding:1.05rem 0; border-top:1px solid var(--line) }
+    .choices { display:flex; gap:.6rem; margin-top:.65rem }
+    button { cursor:pointer; font:inherit; min-height:44px; border:1px solid #a6b29d; border-radius:999px; padding:.35rem 1.3rem; background:#fffdf4; color:var(--ink); }
+    [aria-pressed="true"] { background:#405a42; color:#fffdf0; border-color:#405a42 }
+    a:focus-visible,button:focus-visible,video:focus-visible { outline:3px solid #97653d; outline-offset:3px }
+    figure { margin:.75rem 0 0; }
+    #player-status { margin:.15rem 0; color:var(--muted); font-size:.9rem }
+    #player-status:empty { display:none }
+    video { display:block; width:min(100%,23rem); max-height:68vh; max-height:68svh; margin:.45rem auto 0; border-radius:8px; background:#e7e9dd; }
+    #retry { margin-top:.45rem }
+    aside { padding-top:1.1rem; border-top:1px solid var(--line); }
+    aside > p { margin-top:0; font-family:var(--serif); font-size:1.15rem; font-weight:600 }
+    aside small { color:var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="brand"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4.2 12.4 4 4.8q.1-1 1-.5l4.5 3a13 13 0 0 1 5 0l4.5-3q.9-.5 1 .5l-.2 7.6c1 5.3-2 8.3-7.8 8.3s-8.8-3-7.8-8.3Z"/><path d="M7.2 13.1q1.1 1 2.2 0m5.2 0q1.1 1 2.2 0m-5.8 2.1 1 .8 1-.8m-1 .8v1"/></svg>呼噜小屋</span>
+    <a id="back-to-room" hidden>进小屋试玩</a>
+  </header>
+  <main>
+    <h1>麦穗的甲乙听证</h1>
+    <p id="gate-note" role="status">请用朋友发来的完整邀请打开。</p>
+    <div id="listen" hidden>
+      <p class="intro">用手机外放，将媒体音量调到低档。每组听完甲、乙两段，中途保持同一档音量。</p>
+      <section data-group="g1" aria-labelledby="g1-title">
+        <h2 id="g1-title">玩家接球</h2>
+        <div class="choices"><button type="button" data-clip="g1a" aria-pressed="false" aria-label="玩家接球，甲">听甲</button><button type="button" data-clip="g1b" aria-pressed="false" aria-label="玩家接球，乙">听乙</button></div>
+      </section>
+      <section data-group="g2" aria-labelledby="g2-title">
+        <h2 id="g2-title">麦穗自行放回</h2>
+        <div class="choices"><button type="button" data-clip="g2a" aria-pressed="false" aria-label="麦穗自行放回，甲">听甲</button><button type="button" data-clip="g2b" aria-pressed="false" aria-label="麦穗自行放回，乙">听乙</button></div>
+      </section>
+      <figure id="player" hidden>
+        <figcaption id="player-status" role="status"></figcaption>
+        <video controls playsinline webkit-playsinline x5-playsinline="true" preload="metadata" hidden></video>
+        <button type="button" id="retry" hidden>重新载入</button>
+      </figure>
+      <aside>
+        <p>球停后你听到了什么？</p>
+        <small>可以把动作、甲或乙和听到的时间点告诉朋友。两段若听不出区别，也可以照实说。</small>
+      </aside>
+    </div>
+  </main>
+  <script>
+  (async () => {
+      let key;
+  function importInvite() {
+    const text = location.hash.slice(1);
+    if (!/^[A-Za-z0-9_-]{43}$/.test(text)) throw Error('无效的试玩链接');
+    if (!key) {
+      const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0));
+      key = crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+    }
+    return key;
+  }
+
+  async function openPacket(file, allowed, progress, signals = [], priority) {
+    if (!allowed.has(file)) throw Error('未知资源');
+    const url = new URL('./' + file, location.href);
+    if (url.origin !== location.origin) throw Error('资源域名无效');
+    for (let attempt = 0; ; attempt++) {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const cancelled = () => signals.some(signal => signal.aborted);
+      if (cancelled()) throw new DOMException('Scene closed','AbortError');
+      const abort = () => ctrl?.abort();
+      for (const signal of signals) signal.addEventListener('abort',abort,{once:true});
+      let timeout;
+      function arm(ms) {
+        clearTimeout(timeout);
+        if (ctrl) timeout = setTimeout(() => ctrl.abort(), ms);
+      }
+      try {
+        if (progress) progress.removeAttribute('value');
+        arm(75000);
+        const options = {mode:'same-origin', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'};
+        if (priority) options.priority = priority;
+        if (ctrl) options.signal = ctrl.signal;
+        if (attempt) options.cache = 'reload';
+        const response = await fetch(url.href, options);
+        if (!response.ok) throw Error('HTTP ' + response.status);
+        let bytes;
+        if (progress && response.body && typeof response.body.getReader === 'function') {
+          const reader = response.body.getReader(), chunks = [];
+          const total = Number(response.headers.get('content-length'));
+          if (total > 0) progress.max = total;
+          let length = 0;
+          while (true) {
+            const part = await reader.read();
+            if (part.done) break;
+            chunks.push(part.value);
+            length += part.value.byteLength;
+            arm(75000);
+            if (total > 0) progress.value = length;
+          }
+          bytes = new Uint8Array(length);
+          let offset = 0;
+          for (const chunk of chunks) {bytes.set(chunk, offset); offset += chunk.byteLength;}
+        } else {
+          arm(300000);
+          bytes = new Uint8Array(await response.arrayBuffer());
+        }
+        if (bytes.length < 29) throw Error('资源不完整');
+        const params = {name:'AES-GCM', iv:bytes.subarray(0,12), additionalData:new TextEncoder().encode(file)};
+        return await crypto.subtle.decrypt(params, await importInvite(), bytes.subarray(12));
+      } catch (error) {
+        if (attempt || cancelled()) throw error;
+        await new Promise(resolve => setTimeout(resolve, 450));
+      } finally {
+        clearTimeout(timeout);
+        for (const signal of signals) signal.removeEventListener('abort',abort);
+      }
+    }
+  }
+
+    const clips = {"g1a":"listen-g1a-3dfd53aefe109aee.bin","g1b":"listen-g1b-d4d3667999ed7f19.bin","g2a":"listen-g2a-b0b4e049a5104c29.bin","g2b":"listen-g2b-dd8dde87d5d9134b.bin"};
+    const invitation = location.hash.slice(1);
+    if (!/^[A-Za-z0-9_-]{43}$/.test(invitation)) return;
+    const gate = document.getElementById('gate-note');
+    try {
+      const hash = await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hulu-listen-040:'+invitation));
+      const proof = Array.from(new Uint8Array(hash), n=>n.toString(16).padStart(2, '0')).join('');
+      if (proof !== '027493bfa97917d1a93e4721cd67547d64762e0f09e911a3089b64c0862340b2') return;
+    } catch {
+      gate.textContent = '这个浏览器未能打开邀请，请在更新后的微信或手机浏览器中重试。';
+      return;
+    }
+
+    const allowed = new Set(Object.values(clips));
+    const room = new URL('./', location.href);
+    room.hash = location.hash;
+    const back = document.getElementById('back-to-room');
+    back.href = room.href;
+    back.hidden = false;
+    gate.hidden = true;
+    document.getElementById('listen').hidden = false;
+    const player = document.getElementById('player');
+    const status = document.getElementById('player-status');
+    const video = player.querySelector('video');
+    const retry = document.getElementById('retry');
+    const buttons = [...document.querySelectorAll('[data-clip]')];
+    const names = new Map(buttons.map(button => [button, button.getAttribute('aria-label')]));
+    const urls = new Map();
+    let selection, controller, generation = 0;
+
+    function labelButton(button, verb) {
+      const name = names.get(button);
+      button.textContent = verb + name.slice(-1);
+      button.setAttribute('aria-label', verb + name);
+    }
+    function renderPlayback() {
+      if (!selection || !video.hasAttribute('src')) return;
+      const name = names.get(selection);
+      if (video.ended) {
+        labelButton(selection, '重播');
+        status.textContent = name+'已播完。';
+      } else if (video.paused) {
+        labelButton(selection, '播放');
+        status.textContent = name+'，点「'+selection.textContent+'」试听。';
+      } else {
+        labelButton(selection, '暂停');
+        status.textContent = '正在播放'+name+'。';
+      }
+    }
+    function togglePlayback() {
+      if (document.hidden) return;
+      if (!video.paused && !video.ended) {
+        video.pause();
+        return;
+      }
+      const ticket = generation;
+      if (video.ended) video.currentTime = 0;
+      // Keep play() in the trusted tap, before any promise or network hop.
+      const started = video.play();
+      if (started) started.catch(() => {
+        if (ticket !== generation || document.hidden || !video.hasAttribute('src')) return;
+        renderPlayback();
+        status.textContent = '未能开始播放，请再点一次，或使用视频上的播放键。';
+      });
+    }
+    function stopLoading() {
+      generation++;
+      controller?.abort();
+      controller = null;
+    }
+    function clearVideo() {
+      video.pause();
+      if (video.hasAttribute('src')) {
+        video.removeAttribute('src');
+        video.load();
+      }
+      video.hidden = true;
+    }
+    async function choose(button) {
+      const clip = button.dataset.clip;
+      if (selection === button && retry.hidden) {
+        if (video.hasAttribute('src')) togglePlayback();
+        return;
+      }
+      stopLoading();
+      const ticket = generation;
+      clearVideo();
+      selection = button;
+      for (const one of buttons) {
+        one.setAttribute('aria-pressed', String(one === button));
+        labelButton(one, '听');
+      }
+      button.closest('section').appendChild(player);
+      player.hidden = false;
+      retry.hidden = true;
+      status.textContent = '正在载入…';
+      const label = names.get(button);
+      try {
+        if (!urls.has(clip)) {
+          controller = typeof AbortController === 'function' ? new AbortController() : null;
+          const bytes = await openPacket(clips[clip], allowed, null, controller ? [controller.signal] : []);
+          if (ticket !== generation || document.hidden) return;
+          urls.set(clip, URL.createObjectURL(new Blob([bytes], {type:'video/mp4'})));
+        }
+        controller = null;
+        video.setAttribute('aria-label', label);
+        video.src = urls.get(clip);
+        video.hidden = false;
+        video.load();
+        renderPlayback();
+      } catch {
+        if (ticket !== generation) return;
+        controller = null;
+        status.textContent = '片段未能载入，请重试。';
+        retry.hidden = false;
+      }
+    }
+    for (const button of buttons) button.onclick = () => choose(button);
+    retry.onclick = () => { if (selection) choose(selection); };
+    video.addEventListener('play', () => {
+      if (document.hidden) video.pause();
+      else renderPlayback();
+    });
+    video.addEventListener('pause', renderPlayback);
+    video.addEventListener('ended', renderPlayback);
+    video.addEventListener('error', () => {
+      if (!video.hasAttribute('src') || !selection) return;
+      const clip = selection.dataset.clip;
+      clearVideo();
+      URL.revokeObjectURL(urls.get(clip));
+      urls.delete(clip);
+      labelButton(selection, '听');
+      status.textContent = '片段未能播放，请重新载入。';
+      retry.hidden = false;
+    });
+    function leave() {
+      video.pause();
+      if (selection && !video.hasAttribute('src')) {
+        stopLoading();
+        status.textContent = '载入已暂停。';
+        retry.hidden = false;
+      }
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+    window.addEventListener('pagehide', event => {
+      leave();
+      if (!event.persisted) {
+        for (const url of urls.values()) URL.revokeObjectURL(url);
+        urls.clear();
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
