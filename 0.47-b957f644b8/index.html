@@ -1,21 +1,56 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow, noarchive">
-  <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
-  <title>呼噜小屋 · 好友试玩</title>
-  <style>
-    *{box-sizing:border-box}body{margin:0;background:#f7f5ec;color:#344537;font:17px/1.65 system-ui,sans-serif;min-height:100vh;min-height:100svh;display:grid;place-items:center}main{max-width:26rem;padding:28px;text-align:center}h1{font:600 32px/1.2 Georgia,"Songti SC",serif}progress{accent-color:#475f49;width:100%;height:6px}button{border:0;border-radius:20px;background:#405b43;color:white;font:inherit;padding:6px 20px;cursor:pointer}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>呼噜小屋 · 好友测评录像</title>
+<style>
+:root{color-scheme:light;--paper:#f8f6ee;--ink:#2e4235;--faint:#535d52;--edge:#b4b9a6}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:36rem;margin:auto;padding:clamp(12px,3vw,24px) 12px max(24px,env(safe-area-inset-bottom))}
+h1{font:500 clamp(24px,6vw,33px)/1.25 Georgia,"Songti SC",serif;margin:.25em 0}
+p{margin:.45em 0} a,button{font:inherit;color:var(--ink);touch-action:manipulation}
+.clips,.tools,footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.clips{margin:12px 0 8px;gap:8px}
+.clips a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:54px;border:1px solid var(--edge);border-radius:7px;text-decoration:none}
+.clips a[aria-current=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #375f49;outline-offset:3px}
+#frame{margin:0;background:#eeeade;border-radius:5px;overflow:hidden}
+video{display:block;margin:0 auto;max-width:100%;height:auto;background:#eeeade}
+#status,#gate,.help{color:var(--faint);font-size:14px}
+.tools a,footer a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:3px}
+.tools{justify-content:center}footer{border-top:1px solid var(--edge);padding-top:8px;margin-top:15px}
+button{min-height:44px;border:1px solid var(--edge);background:var(--paper);border-radius:6px;padding:6px 14px}
+details{margin:16px 0;font-size:14px}summary{cursor:pointer;min-height:36px}code{overflow-wrap:anywhere}
+@media(max-width:414px){#frame{margin-inline:-12px;border-radius:0}}
+</style>
 </head>
-<body>
-<main><h1>呼噜小屋</h1><p id="state" role="status">请用朋友发来的完整链接打开试玩。</p><progress hidden id="progress"></progress><button hidden id="retry">重新载入</button></main>
-<script>
-(async () => {
-    let key;
+<body><main>
+<h1>好友测评录像</h1>
+<p id="gate" role="status">请使用朋友发来的完整邀请链接。</p>
+<noscript><p>网页播放需要启用 JavaScript。也可以用下方的取片工具保存 MP4。</p></noscript>
+<section id="gallery" hidden>
+  <p id="round">第一轮 · 320 × 568</p>
+  <nav class="clips" aria-label="本轮片段">
+    <a data-clip="01" href="?shoulderStudy=1&amp;clip=01">01</a><a data-clip="02" href="?shoulderStudy=1&amp;clip=02">02</a><a data-clip="03" href="?shoulderStudy=1&amp;clip=03">03</a>
+    <a hidden data-clip="04" href="?shoulderStudy=1&amp;clip=04">04</a><a hidden data-clip="05" href="?shoulderStudy=1&amp;clip=05">05</a><a hidden data-clip="06" href="?shoulderStudy=1&amp;clip=06">06</a>
+  </nav>
+  <figure id="frame"><video id="film" controls muted playsinline webkit-playsinline x5-playsinline preload="auto" disablepictureinpicture></video></figure>
+  <p id="status" role="status"></p><button type="button" id="retry" hidden>重新载入</button>
+  <div class="tools"><a id="download" hidden>下载 MP4</a><a id="native" hidden target="_blank" rel="noopener noreferrer">单独打开视频</a></div>
+  <p class="help" id="guide"></p>
+  <footer><a id="second" href="?shoulderStudy=1&amp;clip=04">进入第二轮 · 390</a><a id="first" hidden href="?shoulderStudy=1&amp;clip=01">返回第一轮 · 320</a><a id="game" href="play.html?shoulderStudy=1">进入橘子试玩</a></footer>
+</section>
+<details><summary>当前工具无法播放？</summary>
+<p>普通浏览器可使用片段下方的「下载 MP4」。支持 Node.js 18 或更高版本的工具也可以<a href="get-films.mjs" download="get-films.mjs">下载取片脚本</a>，运行 <code>node get-films.mjs</code>，按提示输入原邀请链接，即可保存第一轮三个 MP4。第二轮运行 <code>node get-films.mjs 390</code>。</p>
+</details>
+</main><script>
+'use strict';
+  let key;
   function importInvite() {
     const text = location.hash.slice(1);
     if (!/^[A-Za-z0-9_-]{43}$/.test(text)) throw Error('无效的试玩链接');
@@ -26,9 +61,9 @@
     return key;
   }
 
-  async function openPacket(file, allowed, progress, signals = [], priority) {
+  async function openPacket(file, allowed, progress, signals = []) {
     if (!allowed.has(file)) throw Error('未知资源');
-    const url = new URL('./' + file, location.href);
+    const url = new URL('./study/' + file, location.href);
     if (url.origin !== location.origin) throw Error('资源域名无效');
     for (let attempt = 0; ; attempt++) {
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -45,7 +80,6 @@
         if (progress) progress.removeAttribute('value');
         arm(75000);
         const options = {mode:'same-origin', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'};
-        if (priority) options.priority = priority;
         if (ctrl) options.signal = ctrl.signal;
         if (attempt) options.cache = 'reload';
         const response = await fetch(url.href, options);
@@ -84,71 +118,64 @@
     }
   }
 
-  if (!/^[A-Za-z0-9_-]{43}$/.test(location.hash.slice(1))) return;
-  const state = document.getElementById('state'), progress = document.getElementById('progress');
-  document.getElementById('retry').onclick = () => location.reload();
-  const startup = typeof AbortController === 'function' ? new AbortController() : null;
-  let deadline;
+const films={"01":"film-aff931822ed98b923ce1059e.bin","02":"film-0070667dc6590a4f4c775a5e.bin","03":"film-885da590f6d78d2a89ff4075.bin","04":"film-b460e21d78eeef30ec0f1930.bin","05":"film-e6dac43e26e64b7554b34c3e.bin","06":"film-4eb4aa13bd8c5f90c48f1733.bin"}, allowed=new Set(Object.values(films));
+const get=id=>document.getElementById(id), film=get('film'),download=get('download'),native=get('native');
+const links=Array.from(document.querySelectorAll('[data-clip]'));
+let current,request,objectURL,serial=0;
+function inviteURL(href){const target=new URL(href,location.href);target.hash=location.hash;return target.href;}
+function codeFromLocation(){const id=new URL(location.href).searchParams.get('clip');return Object.prototype.hasOwnProperty.call(films,id)?id:'01';}
+function clear(){
+  ++serial;request?.abort();request=null;film.pause();
+  if(film.hasAttribute('src')){film.removeAttribute('src');film.load();}
+  for(const a of [download,native]){a.hidden=true;a.removeAttribute('href');}
+  if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}
+}
+async function select(id){
+  clear();const ticket=serial,second=Number(id)>3,w=second?390:320,h=second?844:568;
+  current=id;request=new AbortController();
+  get('round').textContent=second?'第二轮 · 390 × 844':'第一轮 · 320 × 568';
+  get('guide').textContent=second?'看完这一组，单独记下复核印象。':'看完三段，先记下第一印象，再进入第二轮。';
+  for(const a of links){a.hidden=(Number(a.dataset.clip)>3)!==second;
+    if(a.dataset.clip===id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');}
+  get('second').hidden=second;get('first').hidden=!second;
+  film.width=w;film.height=h;film.style.aspectRatio=w+' / '+h;
+  film.setAttribute('aria-label','片段 '+id);film.muted=true;film.defaultPlaybackRate=film.playbackRate=1;
+  get('status').textContent='正在载入 '+id+'…';get('retry').hidden=true;
   try {
-    state.textContent = '正在打开小屋…';
-    progress.hidden = false;
-    const names = ["start-6d5f6204e81f1137.bin","compat-a3424318ae888b17.bin"];
-    const mode = new URLSearchParams(location.search).get('play');
-    const previewIds = mode === 'wildcats' ? ['snow-leopard','lion','jaguar'] : mode === 'bigcats' ? ['tiger','cheetah'] : null;
-    const posters = {"maine":"maine-1e23e14ca00c3cef.bin","shaded":"shaded-b19577e04258bc85.bin","siberian":"siberian-a03dddab12c3eb04.bin","ragdoll":"ragdoll-fde421d0e269c063.bin","tiger":"pond-2a5d7c25bdb53869.bin","golden":"golden-3972435350428653.bin","cheetah":"cheetah-1094fa8f68ab1772.bin","raccoon":"raccoon-137b9ec735d35cb8.bin","hamster":"hamster-95b1faae54c97303.bin","chinchilla":"chinchilla-1ebb8fa6a96beeb6.bin","orange":"cat-f3d64f1f9d61a7f3.bin","siamese":"breed-cat-siamese-f88460b6a7cf676a.bin","devon-rex":"breed-cat-devon-rex-ce1a21ee413920b2.bin","bengal":"breed-cat-bengal-8c8a35597d9434aa.bin","american-shorthair":"breed-cat-american-shorthair-83271ae2f0b8bdb3.bin","russian-blue":"breed-cat-russian-blue-c9ac78eefd8346c6.bin","persian":"breed-cat-persian-a2b32abf678b1361.bin","exotic-shorthair":"breed-cat-exotic-shorthair-0766fbc6ce68fa9b.bin","norwegian-forest-cat":"breed-cat-norwegian-forest-cat-9c664501a12deb63.bin","abyssinian":"breed-cat-abyssinian-05c351f2d42ff5ec.bin","scottish-fold":"breed-cat-scottish-fold-b90286558cb6e05f.bin","munchkin":"breed-cat-munchkin-047911eab78661cb.bin","birman":"breed-cat-birman-fb6c582ac5cad07a.bin","burmese":"breed-cat-burmese-af15e6ea071a26b2.bin","black-house-cat":"breed-cat-black-house-cat-d9110b7e819e2590.bin","lihua":"breed-cat-lihua-6e8d145c011623d3.bin","shiba-inu":"dog-shiba-inu-a3e1fcd3f32250af.bin","pembroke-corgi":"dog-pembroke-corgi-3d27a5dc28077961.bin","border-collie":"dog-border-collie-9599993daff03b6d.bin","labrador":"dog-labrador-eb320844d67aa102.bin","samoyed":"dog-samoyed-44f314255658b923.bin","toy-poodle":"dog-toy-poodle-39bb701f31d82c12.bin","bichon-frise":"dog-bichon-frise-e0ec638ac93c34a5.bin","siberian-husky":"dog-siberian-husky-3574a773df4a6e15.bin","german-shepherd":"dog-german-shepherd-80c18e2d355fb353.bin","snow-leopard":"snow-leopard-6d698e7ac0b61818.bin","lion":"lion-802b3243e7f918c2.bin","jaguar":"jaguar-8f507c851efd087b.bin"};
-    let lastAnimal, saved;
-    try {
-      const key = mode === 'wildcats' ? 'purr-room-wildcats-v1-friend047' : mode === 'bigcats' ? 'purr-room-bigcats-v1-friend047' : 'purr-room-juzi-v1-friend047';
-      saved = JSON.parse(localStorage.getItem(key));
-      lastAnimal = saved?.selected;
-    } catch {}
-    const first = previewIds ? (previewIds.includes(lastAnimal) ? lastAnimal : previewIds[0]) : (lastAnimal || 'orange');
-    if (Object.prototype.hasOwnProperty.call(posters, first)) {
-      const file = posters[first];
-      const controller = typeof AbortController === 'function' ? new AbortController() : null;
-      window.huluFirstPhoto = {file,controller, result:openPacket(file,new Set([file]),null,controller ? [controller.signal] : [])
-        .then(bytes => ({bytes}), error => ({error}))};
-    }
-    const compressed = typeof DecompressionStream === 'function' && typeof Blob.prototype.stream === 'function'
-      && typeof ReadableStream === 'function' && typeof ReadableStream.prototype.pipeThrough === 'function';
-    const timedOut = new Promise((_, reject) => {
-      deadline = setTimeout(() => {
-        startup?.abort();
-        reject(Error('启动超时'));
-      }, 35000);
-    });
-    const firstFiles={"portable":"tiger-entry-mobile-33b5e62edfdc0bf6.bin","wide":"tiger-entry-36c53e16799a9ed2.bin","purr":"domestic-b4d0542e446b5d2d.bin"};
-    if (first==='tiger' && !matchMedia('(prefers-reduced-motion: reduce)').matches || first==='orange' && saved?.sound===true) {
-      const connection=navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      const compact=matchMedia('(max-width: 700px)').matches || connection?.saveData ||
-        (connection?.downlink>0 && connection.downlink<=2) ||
-        ['slow-2g','2g','3g'].includes(connection?.effectiveType);
-      // Start after the main shell and keep this request on the current scene.
-      setTimeout(() => {
-        if (startup?.signal.aborted) return;
-        const file=first==='tiger' ? firstFiles[compact?'portable':'wide'] : firstFiles.purr;
-        const controller=new AbortController();
-        window.huluFirstMedia={file,controller,
-          result:openPacket(file,new Set([file]),null,[controller.signal],'low').then(bytes=>({bytes}),error=>({error}))};
-      },0);
-    }
-    const bytes = await Promise.race([
-      openPacket(names[compressed ? 0 : 1], new Set(names), progress, startup ? [startup.signal] : []),
-      timedOut
-    ]);
-    const html = compressed ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
-      : new TextDecoder().decode(bytes);
-    document.open(); document.write(html); document.close();
+    const bytes=await openPacket(films[id],allowed,null,[request.signal]);
+    if(ticket!==serial)return;
+    objectURL=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
+    download.href=native.href=objectURL;download.download=id+'.mp4';download.textContent='下载 '+id+'.mp4';
+    download.hidden=native.hidden=false;film.src=objectURL;film.load();
+    get('status').textContent='片段 '+id+' · 点播放，按原速看一次。';
   } catch {
-    window.huluFirstPhoto?.controller?.abort();
-    delete window.huluFirstPhoto;
-    progress.hidden = true;
-    state.textContent = '载入失败。请检查网络，或重新打开朋友发来的完整链接。';
-    document.getElementById('retry').hidden = false;
-  } finally {
-    clearTimeout(deadline);
+    if(ticket===serial){get('status').textContent='片段未能载入，请重试。';get('retry').hidden=false;}
   }
+}
+function navigate(event,id){
+  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();if(id===current)return;
+  history.pushState(null,'',inviteURL('?shoulderStudy=1&clip='+id));select(id);
+}
+function available(){
+  get('gate').hidden=true;get('gallery').hidden=false;
+  for(const a of [...links,get('first'),get('second'),get('game')])a.href=inviteURL(a.getAttribute('href'));
+  for(const a of links)a.onclick=e=>navigate(e,a.dataset.clip);
+  get('first').onclick=e=>navigate(e,'01');get('second').onclick=e=>navigate(e,'04');
+  get('retry').onclick=()=>select(current);
+  window.addEventListener('popstate',()=>select(codeFromLocation()));
+  window.addEventListener('pagehide',clear);
+  window.addEventListener('pageshow',e=>{if(e.persisted)select(codeFromLocation());});
+  film.addEventListener('error',()=>{if(objectURL && film.getAttribute('src')===objectURL){
+    get('status').textContent='此浏览器未能播放，可下载原片或重新载入。';get('retry').hidden=false;}});
+  select(codeFromLocation());
+}
+(async()=>{
+  const invite=location.hash.slice(1);
+  if(!/^[A-Za-z0-9_-]{43}$/.test(invite))return;
+  if(!window.crypto?.subtle){get('gate').textContent='当前环境不支持网页解锁，请换普通浏览器或使用下方的取片工具。';return;}
+  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hulu-047-shoulder-observe:'+invite));
+  const hex=Array.from(new Uint8Array(d),n=>n.toString(16).padStart(2,'0')).join('');
+  if(hex==='02d01d0d8df490aa7d77b384548ca05668fd0e37e2d980630ada0e5354ad0a03')available();
 })();
-</script>
-</body>
-</html>
+</script></body></html>

@@ -180,7 +180,7 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary());$
     const proof=Array.from(new Uint8Array(raw),n=>n.toString(16).padStart(2,'0')).join('');
     if(proof!=='02d01d0d8df490aa7d77b384548ca05668fd0e37e2d980630ada0e5354ad0a03')throw Error();
   }catch{$('gate').textContent='请打开朋友发来的完整链接，或重新扫码。';return;}
-  const room=new URL('../?shoulderStudy=1',location.href);room.hash=location.hash;$('play').href=room.href;
+  const room=new URL('../play.html?shoulderStudy=1',location.href);room.hash=location.hash;$('play').href=room.href;
   $('gate').hidden=true;$('room').hidden=false;$('width').value=innerWidth<355?'320':'390';
   restore();if(state)show();else $('pick').hidden=false;
 })();
