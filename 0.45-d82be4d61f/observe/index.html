@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>呼噜小屋 · 好友测评</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbfaf3;color:#263b30;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:36rem;margin:auto;padding:1.15rem max(14px,env(safe-area-inset-left)) max(1.4rem,env(safe-area-inset-bottom))}
+h1{font:normal 1.82rem Georgia,"Songti SC",serif;margin:.1em 0 .7em}
+button,select,textarea{font:inherit}button,select,.action{display:inline-block;min-height:44px;padding:.46em .95em;border-radius:.45em;border:1px solid #839083;background:#fff;color:#264a36}
+button:disabled{opacity:.46}button.primary{background:#294c38;color:white;border-color:#294c38}a{color:#294c38}
+button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #326348;outline-offset:2px}
+label{display:block;margin:.7em 0 .25em}textarea{width:100%;min-height:4.8em;display:block;resize:vertical;border:1px solid #97a195;border-radius:.45em;margin:0 0 .6em;padding:.55em}
+video{display:block;max-width:100%;height:auto;margin:.65em auto .85em;border-radius:.4em}nav{margin-top:1.6em}p{margin:.65em 0}
+[hidden]{display:none!important}#counter,#status{color:#516653;font-size:.94em}
+</style>
+<main>
+  <h1>呼噜小屋</h1>
+  <p id="gate" role="status">正在打开好友测评…</p>
+  <section id="pick" hidden>
+    <p>看六段无声短片，写下你看到的事。</p>
+    <label for="width">画面尺寸</label>
+    <select id="width"><option value="320">320 × 568</option><option value="390">390 × 844</option></select>
+    <button class="primary" id="begin">开始观看</button>
+  </section>
+  <section id="review" hidden>
+    <div id="counter"></div>
+    <p role="status" id="status"></p><button id="retry" hidden>重新载入这段</button>
+    <video id="film" controls muted playsinline webkit-playsinline x5-playsinline preload="metadata" disablepictureinpicture></video>
+    <div id="free" hidden><label for="first">你看到发生了什么？</label><textarea id="first" maxlength="3000"></textarea><button id="more" disabled>记下这次观察</button></div>
+    <div id="details" hidden><label for="when">在哪一刻碰上，哪一刻离开？没看到也可以照实写。</label><textarea id="when" maxlength="3000"></textarea><button id="next" disabled>下一段</button></div>
+  </section>
+  <section id="done" hidden>
+    <p>记录好了。可以把下面的文字发给邀请你的朋友。</p>
+    <label for="answers">我的观察</label><textarea id="answers" readonly></textarea>
+    <button id="copy">复制记录</button><span id="copied" role="status"></span>
+  </section>
+  <nav hidden id="room"><a class="action" id="play">进小屋试玩</a></nav>
+</main>
+<script>
+'use strict';
+  let key;
+  function importInvite() {
+    const text = location.hash.slice(1);
+    if (!/^[A-Za-z0-9_-]{43}$/.test(text)) throw Error('无效的试玩链接');
+    if (!key) {
+      const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0));
+      key = crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+    }
+    return key;
+  }
+
+  async function openPacket(file, allowed, progress, signals = []) {
+    if (!allowed.has(file)) throw Error('未知资源');
+    const url = new URL('./' + file, location.href);
+    if (url.origin !== location.origin) throw Error('资源域名无效');
+    for (let attempt = 0; ; attempt++) {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const cancelled = () => signals.some(signal => signal.aborted);
+      if (cancelled()) throw new DOMException('Scene closed','AbortError');
+      const abort = () => ctrl?.abort();
+      for (const signal of signals) signal.addEventListener('abort',abort,{once:true});
+      let timeout;
+      function arm(ms) {
+        clearTimeout(timeout);
+        if (ctrl) timeout = setTimeout(() => ctrl.abort(), ms);
+      }
+      try {
+        if (progress) progress.removeAttribute('value');
+        arm(75000);
+        const options = {mode:'same-origin', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'};
+        if (ctrl) options.signal = ctrl.signal;
+        if (attempt) options.cache = 'reload';
+        const response = await fetch(url.href, options);
+        if (!response.ok) throw Error('HTTP ' + response.status);
+        let bytes;
+        if (progress && response.body && typeof response.body.getReader === 'function') {
+          const reader = response.body.getReader(), chunks = [];
+          const total = Number(response.headers.get('content-length'));
+          if (total > 0) progress.max = total;
+          let length = 0;
+          while (true) {
+            const part = await reader.read();
+            if (part.done) break;
+            chunks.push(part.value);
+            length += part.value.byteLength;
+            arm(75000);
+            if (total > 0) progress.value = length;
+          }
+          bytes = new Uint8Array(length);
+          let offset = 0;
+          for (const chunk of chunks) {bytes.set(chunk, offset); offset += chunk.byteLength;}
+        } else {
+          arm(300000);
+          bytes = new Uint8Array(await response.arrayBuffer());
+        }
+        if (bytes.length < 29) throw Error('资源不完整');
+        const params = {name:'AES-GCM', iv:bytes.subarray(0,12), additionalData:new TextEncoder().encode(file)};
+        return await crypto.subtle.decrypt(params, await importInvite(), bytes.subarray(12));
+      } catch (error) {
+        if (attempt || cancelled()) throw error;
+        await new Promise(resolve => setTimeout(resolve, 450));
+      } finally {
+        clearTimeout(timeout);
+        for (const signal of signals) signal.removeEventListener('abort',abort);
+      }
+    }
+  }
+
+const packets={"320-J25":"film-a3217570f5563eefa924f331.bin","320-K83":"film-db4ac08abadbf2217b3e276e.bin","320-Q17":"film-d78e2e0d105abd99aaec3c9e.bin","320-V64":"film-cea6c47c836078e6c3fcc21c.bin","320-W32":"film-574174891b2779792d312a84.bin","320-X38":"film-9f1a1d0275469987423bf557.bin","390-J25":"film-35dbb6114b2a8fb995ac9837.bin","390-K83":"film-020f15e3a90396280bfd72ec.bin","390-Q17":"film-62500de164711847cd4a1458.bin","390-V64":"film-a9f06981fee8d75c68d03bda.bin","390-W32":"film-b5d30cc9a0087a9fa3082f4c.bin","390-X38":"film-23e2c95031ec642b06f97df8.bin"}, allowed=new Set(Object.values(packets));
+const codes=['Q17','W32','V64','J25','X38','K83'], $=id=>document.getElementById(id);
+const film=$('film'), storeKey='hulu-friend045-observe-1';
+let state=null, clipUrl=null, generation=0;
+function persist(){try{sessionStorage.setItem(storeKey,JSON.stringify(state));}catch{}}
+function restore(){
+  try{
+    const s=JSON.parse(sessionStorage.getItem(storeKey));
+    if(s && [320,390].includes(s.size) && Array.isArray(s.order) && s.order.length===6 &&
+       new Set(s.order).size===6 && s.order.every(c=>codes.includes(c)) && Array.isArray(s.answers) && s.answers.length<=6)
+      state=s;
+  }catch{}
+}
+function release(){
+  generation++;film.pause();film.removeAttribute('src');film.load();
+  if(clipUrl){URL.revokeObjectURL(clipUrl);clipUrl=null;}
+}
+function resumeForm(){
+  const canWrite=state.watched || state.freeLocked;
+  $('free').hidden=!canWrite || state.freeLocked;
+  $('details').hidden=!state.freeLocked;
+  $('first').value=state.first||'';$('when').value=state.when||'';
+  $('more').disabled=!$('first').value.trim();$('next').disabled=!$('when').value.trim();
+}
+function summary(){
+  return state.answers.map(a=>[a.id,'第一次回答　'+a.first,'碰上与离开　'+a.when].join('\n')).join('\n\n');
+}
+async function show(){
+  release();const ticket=generation, n=state.answers.length;
+  $('pick').hidden=true;$('review').hidden=n>=6;$('done').hidden=n<6;
+  if(n>=6){$('answers').value=summary();return;}
+  const id=state.size+'-'+state.order[n];
+  $('counter').textContent='片段 '+(n+1)+' / 6　'+state.order[n];
+  $('next').textContent=n===5?'完成记录':'下一段';film.width=state.size;
+  $('status').textContent='正在载入短片…';$('retry').hidden=true;resumeForm();
+  try{
+    const bytes=await openPacket(packets[id],allowed);
+    if(ticket!==generation)return;
+    clipUrl=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
+    film.src=clipUrl;film.load();$('status').textContent='点播放观看，可重看。';
+  }catch{
+    if(ticket===generation){$('status').textContent='短片未能载入，请再试一次。';$('retry').hidden=false;}
+  }
+}
+function start(){
+  const order=codes.slice();
+  for(let i=order.length-1;i>0;i--){
+    const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[order[i],order[j]]=[order[j],order[i]];
+  }
+  state={size:Number($('width').value),order,answers:[],watched:false,freeLocked:false,first:'',when:''};persist();show();
+}
+film.addEventListener('ended',()=>{if(!state||state.answers.length>=6)return;state.watched=true;persist();resumeForm();});
+film.addEventListener('error',()=>{if(!film.hasAttribute('src'))return;$('status').textContent='视频未能播放，请重新载入。';$('retry').hidden=false;});
+$('begin').onclick=start;$('retry').onclick=show;
+$('first').oninput=()=>{state.first=$('first').value;$('more').disabled=!state.first.trim();persist();};
+$('when').oninput=()=>{state.when=$('when').value;$('next').disabled=!state.when.trim();persist();};
+$('more').onclick=()=>{state.freeLocked=true;persist();resumeForm();$('when').focus();};
+$('next').onclick=()=>{if(!state.freeLocked||!state.when.trim())return;
+  const i=state.answers.length;state.answers.push({id:state.size+'-'+state.order[i],first:state.first.trim(),when:state.when.trim()});
+  Object.assign(state,{first:'',when:'',watched:false,freeLocked:false});persist();show();};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(summary());$('copied').textContent=' 已复制';}
+  catch{$('answers').focus();$('answers').select();$('copied').textContent=' 长按文字即可复制';}};
+(async()=>{
+  const invite=location.hash.slice(1);
+  try{
+    if(!/^[A-Za-z0-9_-]{43}$/.test(invite))throw Error();
+    const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('hulu-045-cheek-observe:'+invite));
+    const proof=Array.from(new Uint8Array(raw),n=>n.toString(16).padStart(2,'0')).join('');
+    if(proof!=='8cef7ef309637449a3e9a29ff72f0bd867c73180507b61395d401a84277d4669')throw Error();
+  }catch{$('gate').textContent='请打开朋友发来的完整链接，或重新扫码。';return;}
+  const room=new URL('../index.html',location.href);room.hash=location.hash;$('play').href=room.href;
+  $('gate').hidden=true;$('room').hidden=false;$('width').value=innerWidth<355?'320':'390';
+  restore();if(state)show();else $('pick').hidden=false;
+})();
+</script>
+</html>

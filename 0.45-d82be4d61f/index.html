@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>呼噜小屋 · 好友试玩</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f7f5ec;color:#344537;font:17px/1.65 system-ui,sans-serif;min-height:100vh;min-height:100svh;display:grid;place-items:center}main{max-width:26rem;padding:28px;text-align:center}h1{font:600 32px/1.2 Georgia,"Songti SC",serif}progress{accent-color:#475f49;width:100%;height:6px}button{border:0;border-radius:20px;background:#405b43;color:white;font:inherit;padding:6px 20px;cursor:pointer}
+  </style>
+</head>
+<body>
+<main><h1>呼噜小屋</h1><p id="state" role="status">请用朋友发来的完整链接打开试玩。</p><progress hidden id="progress"></progress><button hidden id="retry">重新载入</button></main>
+<script>
+(async () => {
+    let key;
+  function importInvite() {
+    const text = location.hash.slice(1);
+    if (!/^[A-Za-z0-9_-]{43}$/.test(text)) throw Error('无效的试玩链接');
+    if (!key) {
+      const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0));
+      key = crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+    }
+    return key;
+  }
+
+  async function openPacket(file, allowed, progress, signals = [], priority) {
+    if (!allowed.has(file)) throw Error('未知资源');
+    const url = new URL('./' + file, location.href);
+    if (url.origin !== location.origin) throw Error('资源域名无效');
+    for (let attempt = 0; ; attempt++) {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const cancelled = () => signals.some(signal => signal.aborted);
+      if (cancelled()) throw new DOMException('Scene closed','AbortError');
+      const abort = () => ctrl?.abort();
+      for (const signal of signals) signal.addEventListener('abort',abort,{once:true});
+      let timeout;
+      function arm(ms) {
+        clearTimeout(timeout);
+        if (ctrl) timeout = setTimeout(() => ctrl.abort(), ms);
+      }
+      try {
+        if (progress) progress.removeAttribute('value');
+        arm(75000);
+        const options = {mode:'same-origin', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'};
+        if (priority) options.priority = priority;
+        if (ctrl) options.signal = ctrl.signal;
+        if (attempt) options.cache = 'reload';
+        const response = await fetch(url.href, options);
+        if (!response.ok) throw Error('HTTP ' + response.status);
+        let bytes;
+        if (progress && response.body && typeof response.body.getReader === 'function') {
+          const reader = response.body.getReader(), chunks = [];
+          const total = Number(response.headers.get('content-length'));
+          if (total > 0) progress.max = total;
+          let length = 0;
+          while (true) {
+            const part = await reader.read();
+            if (part.done) break;
+            chunks.push(part.value);
+            length += part.value.byteLength;
+            arm(75000);
+            if (total > 0) progress.value = length;
+          }
+          bytes = new Uint8Array(length);
+          let offset = 0;
+          for (const chunk of chunks) {bytes.set(chunk, offset); offset += chunk.byteLength;}
+        } else {
+          arm(300000);
+          bytes = new Uint8Array(await response.arrayBuffer());
+        }
+        if (bytes.length < 29) throw Error('资源不完整');
+        const params = {name:'AES-GCM', iv:bytes.subarray(0,12), additionalData:new TextEncoder().encode(file)};
+        return await crypto.subtle.decrypt(params, await importInvite(), bytes.subarray(12));
+      } catch (error) {
+        if (attempt || cancelled()) throw error;
+        await new Promise(resolve => setTimeout(resolve, 450));
+      } finally {
+        clearTimeout(timeout);
+        for (const signal of signals) signal.removeEventListener('abort',abort);
+      }
+    }
+  }
+
+  if (!/^[A-Za-z0-9_-]{43}$/.test(location.hash.slice(1))) return;
+  const state = document.getElementById('state'), progress = document.getElementById('progress');
+  document.getElementById('retry').onclick = () => location.reload();
+  const startup = typeof AbortController === 'function' ? new AbortController() : null;
+  let deadline;
+  try {
+    state.textContent = '正在打开小屋…';
+    progress.hidden = false;
+    const names = ["start-d2de032893ca1a12.bin","compat-59ed7c59b0733da5.bin"];
+    const mode = new URLSearchParams(location.search).get('play');
+    const previewIds = mode === 'wildcats' ? ['snow-leopard','lion','jaguar'] : mode === 'bigcats' ? ['tiger','cheetah'] : null;
+    const posters = {"maine":"maine-beb3ba8615dd739b.bin","shaded":"shaded-ee6a4c8527dc8c11.bin","siberian":"siberian-32b862958f0a860e.bin","ragdoll":"ragdoll-728d0a2a651fc4ec.bin","tiger":"pond-7f1b6da2a18c94eb.bin","golden":"golden-721438fecfb9624a.bin","cheetah":"cheetah-1147da7d632fec7a.bin","raccoon":"raccoon-5d836c0800a0ea63.bin","hamster":"hamster-1cae305cc506bd9b.bin","chinchilla":"chinchilla-b7714d9d0393c441.bin","orange":"cat-e70ef6c0297b5221.bin","siamese":"breed-cat-siamese-526dae803e550110.bin","devon-rex":"breed-cat-devon-rex-2b894f91225c113f.bin","bengal":"breed-cat-bengal-f19f90679beb4904.bin","american-shorthair":"breed-cat-american-shorthair-6a623014d779ed9a.bin","russian-blue":"breed-cat-russian-blue-5f7087680ada1680.bin","persian":"breed-cat-persian-10a5649dc522b67a.bin","exotic-shorthair":"breed-cat-exotic-shorthair-988889111e5ed3fe.bin","norwegian-forest-cat":"breed-cat-norwegian-forest-cat-d95dd49ab53d12d1.bin","abyssinian":"breed-cat-abyssinian-f7b205ee0d283ed4.bin","scottish-fold":"breed-cat-scottish-fold-b71469f09af7ee75.bin","munchkin":"breed-cat-munchkin-59ae6e28f8972f0b.bin","birman":"breed-cat-birman-90ec98c6b79aa27d.bin","burmese":"breed-cat-burmese-3c3bfce0583b5875.bin","black-house-cat":"breed-cat-black-house-cat-af0c131fcb471a44.bin","lihua":"breed-cat-lihua-ac16d953efd3db6a.bin","shiba-inu":"dog-shiba-inu-47879ecd75cd1fc9.bin","pembroke-corgi":"dog-pembroke-corgi-0f6b48bd4e319a58.bin","border-collie":"dog-border-collie-0adc8f1df67ec722.bin","labrador":"dog-labrador-48fa6ca321c2b25e.bin","samoyed":"dog-samoyed-b45a88a0241c5ecb.bin","toy-poodle":"dog-toy-poodle-437f1e0c43635b54.bin","bichon-frise":"dog-bichon-frise-d9bddb652ba1c2aa.bin","siberian-husky":"dog-siberian-husky-da2dd7e97c612b19.bin","german-shepherd":"dog-german-shepherd-1da08a80e0377757.bin","snow-leopard":"snow-leopard-2168f2500c2cf038.bin","lion":"lion-b614cdec2e845b87.bin","jaguar":"jaguar-371170ba6f00ac49.bin"};
+    let lastAnimal, saved;
+    try {
+      const key = mode === 'wildcats' ? 'purr-room-wildcats-v1-friend045' : mode === 'bigcats' ? 'purr-room-bigcats-v1-friend045' : 'purr-room-juzi-v1-friend045';
+      saved = JSON.parse(localStorage.getItem(key));
+      lastAnimal = saved?.selected;
+    } catch {}
+    const first = previewIds ? (previewIds.includes(lastAnimal) ? lastAnimal : previewIds[0]) : (lastAnimal || 'orange');
+    if (Object.prototype.hasOwnProperty.call(posters, first)) {
+      const file = posters[first];
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      window.huluFirstPhoto = {file,controller, result:openPacket(file,new Set([file]),null,controller ? [controller.signal] : [])
+        .then(bytes => ({bytes}), error => ({error}))};
+    }
+    const compressed = typeof DecompressionStream === 'function' && typeof Blob.prototype.stream === 'function'
+      && typeof ReadableStream === 'function' && typeof ReadableStream.prototype.pipeThrough === 'function';
+    const timedOut = new Promise((_, reject) => {
+      deadline = setTimeout(() => {
+        startup?.abort();
+        reject(Error('启动超时'));
+      }, 35000);
+    });
+    const firstFiles={"portable":"tiger-entry-mobile-99d540300ffb6e79.bin","wide":"tiger-entry-fb112818f28fb69b.bin","purr":"domestic-a768975d6314bf06.bin"};
+    if (first==='tiger' && !matchMedia('(prefers-reduced-motion: reduce)').matches || first==='orange' && saved?.sound===true) {
+      const connection=navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const compact=matchMedia('(max-width: 700px)').matches || connection?.saveData ||
+        (connection?.downlink>0 && connection.downlink<=2) ||
+        ['slow-2g','2g','3g'].includes(connection?.effectiveType);
+      // Start after the main shell and keep this request on the current scene.
+      setTimeout(() => {
+        if (startup?.signal.aborted) return;
+        const file=first==='tiger' ? firstFiles[compact?'portable':'wide'] : firstFiles.purr;
+        const controller=new AbortController();
+        window.huluFirstMedia={file,controller,
+          result:openPacket(file,new Set([file]),null,[controller.signal],'low').then(bytes=>({bytes}),error=>({error}))};
+      },0);
+    }
+    const bytes = await Promise.race([
+      openPacket(names[compressed ? 0 : 1], new Set(names), progress, startup ? [startup.signal] : []),
+      timedOut
+    ]);
+    const html = compressed ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+      : new TextDecoder().decode(bytes);
+    document.open(); document.write(html); document.close();
+  } catch {
+    window.huluFirstPhoto?.controller?.abort();
+    delete window.huluFirstPhoto;
+    progress.hidden = true;
+    state.textContent = '载入失败。请检查网络，或重新打开朋友发来的完整链接。';
+    document.getElementById('retry').hidden = false;
+  } finally {
+    clearTimeout(deadline);
+  }
+})();
+</script>
+</body>
+</html>
